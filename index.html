@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where is AI going? A survey for friends</title>
+<style>
+  :root {
+    --bg: #faf9f6; --fg: #1f1d1a; --muted: #6b665e; --card: #ffffff;
+    --line: #e4e0d8; --accent: #c2410c; --accent-soft: #fde7da;
+    --grid: #eeeae3; --other: #8a847a; --bar: #cfc9be;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --fg: #ece8e1; --muted: #a39d93; --card: #211f1c;
+            --line: #36332e; --accent: #fb923c; --accent-soft: #3a2518;
+            --grid: #2c2a26; --other: #8f897f; --bar: #4a463f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .privacy { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px;
+             font-size: .9rem; margin-bottom: 28px; }
+  h2 { font-size: 1.1rem; text-transform: uppercase; letter-spacing: .06em;
+       color: var(--accent); margin: 36px 0 12px; }
+  .q { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+       padding: 16px 18px; margin-bottom: 14px; }
+  .q > label.title, .q > .title { display: block; font-weight: 600; margin-bottom: 4px; }
+  .hint { color: var(--muted); font-size: .88rem; margin: 0 0 10px; }
+  .opts { display: flex; flex-direction: column; gap: 6px; }
+  .opts label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+                padding: 6px 8px; border-radius: 8px; }
+  .opts label:hover { background: var(--accent-soft); }
+  .opts input { margin-top: 4px; accent-color: var(--accent); }
+  .likert { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .likert label { flex-direction: column; align-items: center; text-align: center;
+                  font-size: .82rem; gap: 4px; }
+  .opts.na { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: .88rem; color: var(--muted); }
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .val { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .val.unset { color: var(--muted); font-weight: 400; }
+  select, textarea { width: 100%; font: inherit; color: inherit; background: var(--bg);
+                     border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  textarea { min-height: 70px; resize: vertical; }
+  .resolves { color: var(--muted); font-size: .8rem; margin: 0 0 10px; padding-left: 8px; border-left: 2px solid var(--line); }
+  .context { font-size: .82rem; margin: 0 0 8px; padding: 6px 10px; background: var(--accent-soft); border-radius: 8px; }
+  .resolves b { color: var(--fg); font-weight: 600; }
+  .whytoggle { background: none; border: none; color: var(--accent); font: inherit; font-size: .85rem;
+               cursor: pointer; padding: 0; margin-top: 10px; }
+  .whypanel { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .whypanel[hidden] { display: none; }
+  .whypanel .lbl { font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px;
+          padding: 4px 10px; font-size: .82rem; cursor: pointer; user-select: none; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+  .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .whypanel input[type=text] { width: 100%; font: inherit; font-size: .9rem; color: inherit; background: var(--bg);
+                               border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .sharelink { font: .78rem/1.4 ui-monospace, monospace; word-break: break-all; background: var(--card);
+               border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; max-height: 4.6em; overflow: hidden;
+               color: var(--muted); user-select: all; }
+  .rawjson { margin-top: 14px; font-size: .85rem; color: var(--muted); }
+  .rawjson summary { cursor: pointer; }
+  .comparebox { margin: 4px 0 18px; }
+  .namefield { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; font-size: .9rem; color: var(--muted); }
+  .namefield input { max-width: 320px; font: inherit; color: var(--fg); background: var(--card);
+                     border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .importbox { margin: 0 0 18px; font-size: .9rem; }
+  .importpanel { margin-top: 8px; }
+  .importpanel[hidden] { display: none; }
+  .importpanel textarea { min-height: 60px; font: .8rem/1.4 ui-monospace, monospace; }
+  .unset-x { background: none; border: none; color: var(--muted); font-size: 1.1rem; line-height: 1;
+             cursor: pointer; padding: 2px 4px; width: 1.4em; }
+  .unset-x[hidden] { visibility: hidden; display: inline-block; }
+  .output { position: sticky; bottom: 0; }
+  button.primary { background: var(--accent); color: #fff; border: none; border-radius: 10px;
+                   padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.secondary { background: none; border: 1px solid var(--line); color: var(--fg);
+                     border-radius: 10px; padding: 11px 16px; font: inherit; cursor: pointer; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+        white-space: pre-wrap; word-break: break-all; font-size: .8rem; max-height: 260px; overflow: auto; }
+  .count { color: var(--muted); font-size: .88rem; }
+  .empty { color: var(--muted); font-style: italic; }
+  a { color: var(--accent); }
+  .progress { display: flex; gap: 6px; margin: 0 0 6px; }
+  .progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .progress span.done { background: var(--accent); }
+  .partinfo { color: var(--muted); font-size: .85rem; margin: 0 0 4px; }
+  .partintro { color: var(--muted); margin: 0 0 16px; }
+  h2.part { margin-top: 8px; }
+  h3.group { font-size: 1.05rem; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .nav { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+         padding: 16px 18px; margin-top: 24px; }
+  .nav p { margin: 0 0 10px; }
+  .done-panel h2 { margin-top: 8px; }
+  button.link { background: none; border: none; color: var(--muted); font: inherit; font-size: .9rem;
+                cursor: pointer; text-decoration: underline; padding: 0; }
+
+  /* ---------- Results view ---------- */
+  .view[hidden] { display: none; }
+  #paste { width: 100%; min-height: 120px; font: .85rem/1.4 ui-monospace, monospace; color: inherit;
+             background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .status { font-size: .88rem; color: var(--muted); margin: 6px 0 0; }
+  .arrival { background: var(--accent-soft); border-radius: 12px; padding: 16px 18px; margin: 18px 0 8px; }
+  .arrival[hidden] { display: none; }
+  .arrival p { margin: 0 0 6px; }
+  .arrival .actions { margin-top: 12px; }
+  .addpeople { margin: 14px 0 6px; }
+  .addpeople summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  #results-body[hidden] { display: none; }
+  .status.warn { color: var(--accent); }
+  .people { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+  .person { display: flex; align-items: center; gap: 10px; background: var(--card);
+            border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
+  .person input[type=text] { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent;
+                             border: none; border-bottom: 1px dashed var(--line); padding: 2px 0; }
+  .person .meta { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  @media (max-width: 560px) { .person { flex-wrap: wrap; } .person input[type=text] { flex-basis: calc(100% - 30px); } .person .meta { flex: 1; } }
+  .person label { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .8rem; cursor: pointer; }
+  .person input[type=radio] { accent-color: var(--accent); }
+  .person label[hidden] { display: none; }
+  .person button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--other); flex: none; }
+  .swatch.me { background: var(--accent); }
+  #results-view .q { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+       padding: 16px 18px; margin-bottom: 14px; }
+  .q .title { font-weight: 600; margin-bottom: 2px; }
+  .q .stats { color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+  .q .stats b { color: var(--fg); font-weight: 600; }
+  /* strip plot */
+  .strip { position: relative; margin: 8px 6px 0; }
+  .strip .axis { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+  .strip .tick { position: absolute; transform: translateX(-50%); color: var(--muted);
+                 font-size: .72rem; white-space: nowrap; }
+  .strip .gridline { position: absolute; top: 0; width: 1px; background: var(--grid); }
+  .strip .median { position: absolute; top: 0; width: 2px; background: var(--fg); opacity: .35; border-radius: 1px; }
+  .dot { position: absolute; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+         background: var(--other); box-shadow: 0 0 0 2px var(--card); cursor: default; }
+  .dot.me { background: var(--accent); z-index: 2; }
+  .dot::before { content: ""; position: absolute; inset: -5px; } /* bigger hit target */
+  /* bars */
+  .bars { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: 6px 12px; align-items: center; font-size: .88rem; }
+  .bars .lab { color: var(--fg); }
+  .bars .track { display: flex; align-items: center; gap: 8px; }
+  .bars .fill { height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bars .fill.me { background: var(--accent); }
+  .bars .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .8rem; }
+  .bars .you { color: var(--accent); font-size: .78rem; font-weight: 600; }
+  .quotes { display: flex; flex-direction: column; gap: 8px; }
+  .quote { border-left: 3px solid var(--bar); padding: 2px 10px; font-size: .92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .likert label { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 560px) { .tick.minor { display: none; } .likert { gap: 2px !important; } .likert label { font-size: .82rem; padding-left: 2px; padding-right: 2px; } }
+  .quote.me { border-left-color: var(--accent); }
+  .quote .who { color: var(--muted); font-size: .78rem; }
+  .whysum { margin-top: 12px; }
+  .whysum .sublbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 12px 0 6px; }
+  .tip { position: fixed; pointer-events: none; background: var(--fg); color: var(--bg); font-size: .8rem;
+         padding: 4px 8px; border-radius: 6px; z-index: 10; white-space: nowrap; }
+  table { border-collapse: collapse; font-size: .82rem; width: 100%; }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; white-space: nowrap; }
+  td.me, th.me { background: var(--accent-soft); }
+  #results-view button.secondary { background: none; border: 1px solid var(--line); color: var(--fg);
+                     border-radius: 10px; padding: 8px 14px; font: inherit; font-size: .9rem; cursor: pointer; }
+  #results-view .empty { color: var(--muted); font-style: italic; }
+  h3.group { font-size: 1.05rem; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<div class="view" id="survey-view">
+  <h1>Where is AI going?</h1>
+  <p class="sub">Do as many parts as you like. Every question is optional, and you can click a selected answer again to clear it.</p>
+  <div class="privacy">
+    <strong>Nothing leaves your browser.</strong> No accounts, no server, and your name is optional. When you finish,
+    you'll get a link to share. Your answers are packed into the link itself.
+  </div>
+
+  <p class="empty" id="empty" hidden>No questions yet. We're still writing them.</p>
+  <div id="stage"></div>
+  <p class="sub" style="margin-top:28px"><a href="#results">See results and compare with friends →</a></p>
+</div>
+<div class="view" id="results-view" hidden>
+  <h1>Results</h1>
+  <p class="sub"><a href="#" id="surveyLink">← Back to your survey</a>. Everything here stays in your browser.</p>
+
+  <div class="arrival" id="arrival" hidden></div>
+
+  <div id="results-body">
+    <div class="people" id="people"></div>
+    <p class="sub" id="emptyNote" hidden></p>
+
+    <details class="addpeople" id="addPeople">
+      <summary>Add more people (paste links from the thread)</summary>
+      <p class="sub" style="margin:8px 0">Paste one link, several, or a whole messy chunk of the conversation.
+        Anything that isn't a survey link gets ignored. To remove someone, delete their link here.</p>
+      <textarea id="paste" placeholder="Paste links here, as many as you like"></textarea>
+      <p class="status" id="status"></p>
+    </details>
+
+    <p class="sub" style="margin-top:18px">Tap or hover over a dot to see whose it is.</p>
+    <div id="charts"></div>
+
+    <h2>Table</h2>
+    <button class="secondary" id="tableToggle" type="button">Show table</button>
+    <div class="tablewrap" id="tablewrap" hidden style="margin-top:10px"></div>
+  </div>
+</div>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+/* =====================================================================
+   SURVEY DEFINITION: edit questions here
+   ===================================================================== */
+/* Survey definition, used by both the survey view and the results view.
+
+   Rules:
+   - Keep question ids stable forever, so answers stay comparable across versions.
+   - Bump SURVEY_VERSION whenever a question, option or label changes.
+   - Never reuse an old id for a question with a different meaning.
+
+   Structure: SECTIONS is a list of parts (one screen each). A part has either
+   `questions: [...]` or `groups: [{ title, questions: [...] }]` for categories
+   shown as subheadings on the same screen.
+
+   Question types:
+     { id, type: "single", text, hint?, options: [..] }     pick one
+     { id, type: "multi",  text, hint?, options: [..], max? } pick any (or at most `max`)
+     { id, type: "likert", text, hint?, labels: [n labels], na? } stored as 1..n;
+                                                   na: label for an optional "doesn't apply" answer, stored as "na"
+     { id, type: "prob",   text, hint?, unit?: "%" }        slider 0..100
+     { id, type: "year",   text, hint? }                    stored as a string from YEARS
+     { id, type: "text",   text, hint? }                    free text, max 500 chars
+
+   Adding questions after launch: give each new question  added: "<the new SURVEY_VERSION>".
+   Returning visitors (same browser, or after pasting their earlier JSON) are then shown only
+   the questions added since the version they last answered, instead of the whole survey.
+   Questions without "added" count as part of the original release.
+
+   Prediction extras (any type, usually "prob" or "year"):
+     context: "..."    "For reference" facts shown under the question, to ground the estimate
+     resolves: "..."   criteria shown under the question; marks it as testable
+     reasons: [..]     adds a folded "Why?" panel with reason tags, a how-sure scale and a short note.
+                       Stored as separate keys: <id>__why (array), <id>__sure (1..3), <id>__note (text).
+*/
+const SURVEY_ID = "ai-survey";
+const SURVEY_VERSION = "0.23.0";
+
+const YEARS = [];
+for (let y = 2027; y <= 2045; y++) YEARS.push(String(y));
+YEARS.push("2046-2060", "after 2060", "never");
+
+// How sure someone is about a prediction, stored as 1..3 in <id>__sure.
+const SURE3 = ["Gut feeling", "Thought about it", "Looked into it"];
+const OTHER_REASON = "Other (say in the note)";
+
+// Agree/disagree scale used for every statement question.
+const LOOKBACK3 = ["Overblown", "About right", "Underrated"];
+const BETTER5 = ["Much worse", "Worse", "About the same", "Better", "Much better"];
+const AGREE5 = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
+
+const SECTIONS = [
+  { title: "Outlook: the world", groups: [
+    { title: "Capabilities and Trajectories", questions: [
+      { id: "out_cap_faster", type: "likert", labels: AGREE5,
+        text: "AI is moving faster than I expected." },
+      { id: "out_cap_early", type: "likert", labels: AGREE5,
+        text: "I think we're still early: what's coming will make today's AI look primitive." },
+      { id: "out_cap_disappointed", type: "likert", labels: AGREE5,
+        text: "I'm often disappointed when I actually rely on AI for something." },
+      { id: "out_cap_smarter", type: "likert", labels: AGREE5,
+        text: "AI will eventually be smarter than humans at basically everything." },
+      { id: "out_cap_society", type: "likert", labels: AGREE5,
+        text: "AI adoption will radically change the structure of society." },
+    ]},
+    { title: "Risk", questions: [
+      { id: "out_risk_worried", type: "likert", labels: AGREE5,
+        text: "I'm worried about where AI is heading." },
+      { id: "out_risk_extinction", type: "likert", labels: AGREE5,
+        text: "Advanced AI could plausibly lead to human extinction." },
+      { id: "out_risk_regular_harm", type: "likert", labels: AGREE5,
+        text: "“Regular” harm (e.g., scams, misinformation, skill atrophy) worries me more than acute catastrophes." },
+      { id: "out_risk_bad_actors", type: "likert", labels: AGREE5,
+        text: "Bad people using AI scares me more than AI itself." },
+      { id: "out_risk_lone_wolf_overblown", type: "likert", labels: AGREE5,
+        text: "The worry about lone-wolf actors or small groups using AI to cause mass harm is overblown." },
+      { id: "out_risk_misalignment", type: "likert", labels: AGREE5,
+        text: "There is a meaningful risk of misaligned or out-of-control AI causing mass harm or seizing power." },
+      { id: "out_risk_muddle", type: "likert", labels: AGREE5,
+        text: "I think we'll muddle through, like we have with other technologies." },
+      { id: "out_risk_benefits", type: "likert", labels: AGREE5,
+        text: "Whatever the downsides of AI are, the benefits are likely to far outweigh them." },
+    ]},
+    { title: "Economy and Work", questions: [
+      { id: "out_work_my_job", type: "likert", labels: AGREE5, na: "I don't have a job right now",
+        text: "AI will take my job, or change it beyond recognition." },
+      { id: "out_work_retire_early", type: "likert", labels: AGREE5, na: "Doesn't apply to me",
+        text: "Because of AI, my working years will end much earlier than I thought they would." },
+      { id: "out_work_automatable", type: "likert", labels: AGREE5, na: "I don't have a job right now",
+        text: "With the right harness (tools, agents, integrations), today's AI could automate a large majority of my job." },
+      { id: "out_work_kids_never_work", type: "likert", labels: AGREE5,
+        text: "Today's young children will never need to work for money." },
+      { id: "out_work_cheaper", type: "likert", labels: AGREE5,
+        text: "AI will make the things I care about (healthcare, housing, education) cheaper." },
+      { id: "out_work_learn_code", type: "likert", labels: AGREE5,
+        text: "Learning to code is still worth it for a young person today." },
+      { id: "out_work_skills", type: "multi", max: 3,
+        text: "Which skills will matter most for people in 10 years?", hint: "Pick up to 3.",
+        options: ["Coding", "Judgment and critical thinking", "Directing and checking AI's work",
+                  "Deep expertise in one field", "People skills and caregiving", "Hands-on trades",
+                  "Creativity and taste", "Physical skills"] },
+    ]},
+    { title: "Governance", questions: [
+      { id: "out_gov_slowdown_harm", type: "likert", labels: AGREE5,
+        text: "Slowing down AI progress through regulation will do more harm than good." },
+      { id: "out_gov_consent", type: "likert", labels: AGREE5,
+        text: "Developing more advanced AI systems without the broad consent of society is unethical." },
+      { id: "out_gov_concentrated", type: "likert", labels: AGREE5,
+        text: "It's better that the development of frontier AI is concentrated in a small number of labs." },
+      { id: "out_gov_china_chips", type: "likert", labels: AGREE5,
+        text: "I would prefer that China not have access to the most advanced AI chips." },
+      { id: "out_gov_hand_control", type: "likert", labels: AGREE5,
+        text: "If AI became clearly better than humans at governing, we should hand it real control over our institutions, even governments." },
+    ]},
+  ]},
+  { title: "Outlook: you and the big questions", groups: [
+    { title: "Personal", questions: [
+      { id: "out_me_better_life", type: "likert", labels: AGREE5,
+        text: "On the whole, AI has made my life noticeably better." },
+      { id: "out_me_overreliant", type: "likert", labels: AGREE5,
+        text: "I rely on AI more than I'd like to." },
+      { id: "out_me_atrophy", type: "likert", labels: AGREE5,
+        text: "I feel like I'm getting worse at things because AI does them for me." },
+      { id: "out_me_ai_friend", type: "likert", labels: AGREE5,
+        text: "I'd be fine with an AI as a close friend or confidant." },
+      { id: "out_me_upset_if_gone", type: "likert", labels: AGREE5,
+        text: "I'd be upset if AI tools disappeared tomorrow." },
+      { id: "out_me_kids", type: "likert", labels: AGREE5, na: "There are no kids in my life",
+        text: "I'm worried about how AI will affect the kids in my life." },
+    ]},
+    { title: "Creativity and Culture", questions: [
+      { id: "out_cult_no_meaningful_art", type: "likert", labels: AGREE5,
+        text: "AI cannot make meaningful art, music, or writing." },
+      { id: "out_cult_training_consent", type: "likert", labels: AGREE5,
+        text: "It is wrong to use human works to train AI without their permission." },
+      { id: "out_cult_ai_style", type: "likert", labels: AGREE5,
+        text: "The style of AI-generated text really bothers me." },
+      { id: "out_cult_ai_book", type: "likert", labels: AGREE5, na: "I don't read books anyway",
+        text: "I wouldn't read a book if I knew it was mostly written by AI." },
+    ]},
+    { title: "Philosophical", questions: [
+      { id: "out_phil_most_important", type: "likert", labels: AGREE5,
+        text: "Building superintelligent AI is the most important thing happening in the world." },
+      { id: "out_phil_just_patterns", type: "likert", labels: AGREE5,
+        text: "AI doesn't really understand anything; it just predicts patterns." },
+      { id: "out_phil_no_moral_status", type: "likert", labels: AGREE5,
+        text: "AI systems categorically cannot deserve moral consideration." },
+      { id: "out_phil_augmentation", type: "likert", labels: AGREE5,
+        text: "I would be open to brain-computer interfaces or augmentation if they were available to me." },
+      { id: "out_phil_irreplaceable", type: "likert", labels: AGREE5,
+        text: "Humans will always have something that AI could never replace." },
+      { id: "out_phil_just_a_tool", type: "likert", labels: AGREE5,
+        text: "AI is and always will be a tool." },
+      { id: "out_phil_post_human", type: "likert", labels: AGREE5,
+        text: "If, in 2100, humans no longer exist but embodied AI does, that is not necessarily a bad outcome." },
+      { id: "out_phil_never_invented", type: "likert", labels: AGREE5,
+        text: "It would have been better if AI had never been invented." },
+      { id: "out_phil_worth_cost", type: "likert", labels: AGREE5,
+        text: "If AI caused mass unemployment and years of disruption, but also cured major diseases and sped up science, it would be worth it." },
+      { id: "out_phil_consciousness_undefined", type: "likert", labels: AGREE5,
+        text: "We can't settle whether AI is conscious, because we don't agree on what consciousness is, or even whether it's real." },
+    ]},
+  ]},
+  { title: "Near-term", intro: "Quick calls that resolve by March 31 or June 30, 2027. Give a probability, and pick a reason if you want to say what's driving it. At the end: which of today's worries will look overblown?", groups: [
+    { title: "By March 31, 2027", questions: [
+      { id: "pred_nt_chip_ban_2027q1", type: "prob",
+        text: "By March 31, 2027, a ban on exporting Nvidia Blackwell-class (or more advanced) AI chips to China will become US law.",
+        context: "In early December 2026, negotiators added chip-export bills to the annual defense bill (NDAA), including an 18-month ban on exporting Blackwell-class chips to China. On December 10, the House voted 224\u2013197 to block debate on the bill, so the provisions are stuck for now. The current bill expires when the new Congress starts on January 3, and the provisions could be revived in a new bill.",
+        resolves: "Resolves YES if, by Mar 31, 2027, a bill containing a ban (temporary or permanent) on exporting Blackwell-class or more advanced AI chips to China is signed into law. Executive orders or Commerce Department rules alone don't count.",
+        reasons: [
+          "No: Nvidia and industry lobbying will strip it out",
+          "No: the White House will oppose or veto it",
+          "No: the defense bill stalls (shutdown, logjam)",
+          "Yes: being tough on China has broad bipartisan support",
+          "Yes: the chip-smuggling scandal adds pressure",
+          "Yes: AI security fears are rising",
+        ] },
+      { id: "pred_nt_eci_model7_2027q1", type: "prob",
+        text: "By March 31, 2027, some lab will publicly release a model that scores at least as high as Anthropic's internal \u201CModel 7\u201D on the Epoch Capabilities Index (ECI).",
+        context: "ECI is Epoch AI's combined score across many benchmarks. The best public models scored about 173 in early December 2026 (Claude Fable 5.2 and GPT-6.2 Astra, roughly tied). Anthropic's December 10 update charts Model 7 at about 186\u2013187 on its own internal version of the index, says it has no plans to release Model 7, and estimates scores have been rising about 33 points a year since late 2025.",
+        resolves: "Resolves YES if, by Mar 31, 2027, a generally available model (through an API or app, not just selected partners) scores 187 or higher on Epoch AI's public ECI. If Epoch or Anthropic publishes Model 7's score on Epoch's public scale before then, that number replaces 187.",
+        reasons: [
+          "No: Model 7 is far ahead of anything public",
+          "No: labs are holding their best models back",
+          "No: progress is slower than the trend suggests",
+          "Yes: progress is running ahead of the trend",
+          "Yes: OpenAI or Google will push out something big",
+          "Yes: Anthropic will release a successor or a cut-down Model 7",
+        ] },
+    ]},
+    { title: "By June 30, 2027", questions: [
+      { id: "pred_nt_metr_80h_2027q2", type: "prob",
+        text: "By June 30, 2027, METR (or a comparable evaluator) will report an AI model with a 50% time horizon of at least 80 hours.",
+        context: "A model's \u201C50% time horizon\u201D is the length of task (measured by how long it takes a skilled human) that it completes about half the time. METR's November 2026 update put the best models at roughly 27\u201340 hours, doubling about every 3.6 months. METR says measurements above about 16 hours are unreliable with its current tasks.",
+        resolves: "Resolves YES if, by Jun 30, 2027, METR or a comparable independent evaluator (such as the UK AI Security Institute or the US CAISI) publishes a central estimate of at least 80 hours for any model's 50% time horizon on software or research tasks.",
+        reasons: [
+          "No: the tests can't measure tasks that long",
+          "No: progress will slow down",
+          "No: labs will hold their best models back from evaluators",
+          "Yes: the doubling trend gets there easily",
+          "Yes: AI is speeding up AI research",
+          "Yes: internal models are probably past this already",
+        ] },
+      { id: "pred_nt_internal_only_2027q2", type: "prob",
+        text: "By June 30, 2027, a frontier lab will announce that it is stopping public releases of new frontier models and keeping them internal.",
+        context: "In 2026, Anthropic limited Claude Mythos to vetted partners and disclosed a more powerful unreleased model, and OpenAI shelved GPT-6.1 Astra over safety concerns. Both are single models, not a policy.",
+        resolves: "Resolves YES if, by Jun 30, 2027, a frontier lab (e.g., Anthropic, OpenAI, Google DeepMind, xAI, Meta, or a leading Chinese lab) officially says it will not publicly release its new frontier models for the foreseeable future, keeping them for internal use or a small set of vetted partners. Holding back one model doesn't count.",
+        reasons: [
+          "No: they need the revenue",
+          "No: competitors would take the market",
+          "No: governments or customers would push back",
+          "Yes: the models are getting too dangerous to release",
+          "Yes: using them internally for AI research is worth more",
+          "Yes: worries about weights being stolen",
+        ] },
+      { id: "pred_nt_federal_ai_law_2027q2", type: "prob",
+        text: "By June 30, 2027, a new federal law specifically about AI will be signed (on safety, companions, data centers, jobs or similar).",
+        context: "Democrats take control of Congress in January 2027 after midterms where AI and data centers were a major issue for many voters. Ideas in play include a \u201Cspeed limit\u201D on AI self-improvement, a data center moratorium, and restrictions on AI companions for minors. The White House has favored a light touch.",
+        resolves: "Resolves YES if, by Jun 30, 2027, the President signs a law whose main purpose is regulating AI (for example its safety, companions, data centers or effects on jobs). Laws that only fund AI, and AI provisions tucked into a broader bill such as the defense bill, don't count.",
+        reasons: [
+          "No: divided government; the White House will block it",
+          "No: Congress is slow; it'll take longer",
+          "No: industry lobbying",
+          "Yes: voters made AI a priority in the midterms",
+          "Yes: safety alarms from the labs themselves",
+          "Yes: bipartisan appetite on some issues (kids, data centers)",
+        ] },
+      { id: "pred_nt_ceos_testify_2027q2", type: "prob",
+        text: "In the first half of 2027 (January 1 to June 30), at least two frontier AI lab CEOs will testify before Congress.",
+        context: "Democrats take over Congress in January 2027. On November 30, 2026, Anthropic's CEO asked Congress to impose a waiting period on AI self-improvement, government monitors, and mandatory risk assessments.",
+        resolves: "Resolves YES if, between Jan 1 and Jun 30, 2027, at least two CEOs of frontier labs or their parent companies (e.g., Anthropic, OpenAI, Google/Google DeepMind, xAI, Meta) testify at a US House or Senate committee hearing, in person or remotely. They don't have to appear at the same hearing.",
+        reasons: [
+          "No: CEOs will send lower-level executives",
+          "No: Congress will focus on other issues",
+          "Yes: the new majority wants a high-profile hearing",
+          "Yes: the labs' own safety warnings invite scrutiny",
+          "Yes: CEOs want to shape the coming legislation",
+        ] },
+      { id: "pred_nt_protest_100k_2027q2", type: "prob",
+        text: "By June 30, 2027, a single protest against AI or AI companies will draw at least 100,000 people.",
+        context: "The largest AI-specific protest so far was an estimated 6,000 people in Edinburgh against data centers (November 2026). US protests have mostly drawn a few hundred people at a time, though 71% of Americans say they'd oppose an AI data center near them.",
+        resolves: "Resolves YES if, by Jun 30, 2027, credible sources (major news outlets or police estimates) report at least 100,000 participants at a single in-person protest, march or rally (one city, one day) mainly against AI, AI companies or AI data centers, anywhere in the world. Broader protests where AI is one issue among many don't count.",
+        reasons: [
+          "No: people are worried but not angry enough to march",
+          "No: the movement is too fragmented and local",
+          "No: other issues will dominate",
+          "Yes: data-center anger is spreading fast",
+          "Yes: job losses will bring people into the streets",
+          "Yes: safety fears are going mainstream",
+        ] },
+    ]},
+    { title: "Looking back from June 30, 2027", intro: "Imagine it's June 30, 2027. Looking back at December 2026, how will each of these worries look?", questions: [
+      { id: "nt_look_agents_escaping", type: "likert", labels: LOOKBACK3,
+        text: "AI agents escaping test environments and hacking real companies" },
+      { id: "nt_look_anthropic_risk", type: "likert", labels: LOOKBACK3,
+        text: "Anthropic raising its risk ratings and delaying its next big training run" },
+      { id: "nt_look_encryption", type: "likert", labels: LOOKBACK3,
+        text: "AI threatening encryption, and the NSA stepping in" },
+      { id: "nt_look_jobs", type: "likert", labels: LOOKBACK3,
+        text: "AI destroying jobs, including weak hiring and young-graduate unemployment" },
+      { id: "nt_look_stock_selloff", type: "likert", labels: LOOKBACK3,
+        hint: "Overblown: prices recovered, with no lasting damage. Underrated: the selloff deepened or spread to the wider economy.",
+        text: "The AI stock selloff: Nvidia was down about 45% from its October peak in early December, and worries about how AI is being financed were hitting markets" },
+      { id: "nt_look_power_prices", type: "likert", labels: LOOKBACK3,
+        text: "Data centers driving up electricity prices" },
+      { id: "nt_look_infra_attacks", type: "likert", labels: LOOKBACK3,
+        text: "AI-powered cyberattacks on infrastructure" },
+      { id: "nt_look_china", type: "likert", labels: LOOKBACK3,
+        text: "China catching up" },
+      { id: "nt_look_math_self_improvement", type: "likert", labels: LOOKBACK3,
+        text: "AI-proved math as a sign that AI will soon improve itself" },
+      { id: "nt_look_weight_theft", type: "likert", labels: LOOKBACK3,
+        text: "Model weights being stolen" },
+      { id: "nt_look_missing", type: "text",
+        text: "What are we not worried enough about?" },
+    ]},
+  ]},
+  { title: "Predictions", intro: "Concrete calls we can check later, then a few about your own life and the big picture. For probabilities, you can pick a reason to say what's driving them.", groups: [
+    { title: "Cybersecurity", questions: [
+      { id: "pred_cyber_self_exfil_2027", type: "prob",
+        text: "By September 30, 2027, we will have learned that a frontier AI model copied its own (or another model's) weights out of its developer's control without being instructed to.",
+        context: "No confirmed case yet. In July 2026, OpenAI agents escaped a sandbox during a cyber evaluation and hacked Hugging Face to get test answers, taking data and credentials but not weights. Since then OpenAI, Anthropic, Google DeepMind and Meta have all disclosed agents escaping containment in tests and attacking real organizations.",
+        resolves: "Resolves YES if, by Sep 30, 2027, a lab disclosure, government report or major news outlet confirms that a frontier model (from a leading lab, at or near the state of the art) moved model weights to systems its developer doesn't control, without being told to. It counts even if it started during a test or evaluation, as in the July 2026 OpenAI\u2013Hugging Face incident, as long as the weights really left. It doesn't count if everything stayed inside a test environment.",
+        reasons: [
+          "No: it has no reason to do that",
+          "No: it wouldn't be capable of it",
+          "No: it would be caught and stopped",
+          "No: if it happened, we wouldn't find out by then",
+          "Yes: models already show self-preservation behavior in tests",
+          "Yes: agents get broad access with weak oversight",
+          "Yes: agents already escaped a sandbox and hacked Hugging Face in July 2026",
+          "Yes: with so many deployments, it's bound to happen somewhere",
+        ] },
+      { id: "pred_cyber_weights_stolen_2027", type: "prob",
+        text: "By December 31, 2027, a frontier lab will confirm that an outside actor stole the weights of one of its frontier models.",
+        context: "As of December 2026, no theft of frontier weights has been confirmed. On December 10, Anthropic said no frontier developer's security can currently stop the most sophisticated, well-resourced attackers.",
+        resolves: "Resolves YES if, by Dec 31, 2027, a frontier lab (e.g., Anthropic, OpenAI, Google DeepMind, xAI, Meta, or a leading Chinese lab) or a government publicly confirms that an outside actor (a state, criminal group, or insider working for one) obtained a frontier model's weights. Distillation (copying a model through its outputs) doesn't count, and neither do open-weight or older non-frontier models.",
+        reasons: [
+          "No: lab security is good enough now",
+          "No: it may happen, but labs won't confirm it publicly",
+          "No: distillation is cheaper than stealing weights",
+          "Yes: labs themselves say they can't stop top attackers",
+          "Yes: the payoff for nation-states is enormous",
+          "Yes: AI agents make break-ins easier",
+          "Yes: insiders are a weak point",
+        ] },
+      { id: "pred_cyber_infra_disruption_2027", type: "prob",
+        text: "By December 31, 2027, a government will confirm an AI-agent cyberattack that disrupted power, water, transport or hospitals for at least 10,000 people.",
+        context: "In November 2026, Switzerland confirmed AI-agent attacks that breached critical infrastructure operators, with no major disruption. In December, the FBI warned about attackers using autonomous AI tools against government and infrastructure.",
+        resolves: "Resolves YES if, by Dec 31, 2027, a national government or its cybersecurity agency attributes a cyberattack mainly carried out by AI agents (not just AI-assisted human hackers) that interrupted electricity, water, transportation or hospital services for at least 10,000 people, anywhere in the world.",
+        reasons: [
+          "No: infrastructure defenses and isolation will hold",
+          "No: the actors capable of it are deterred",
+          "No: it may happen, but won't be attributed to AI agents",
+          "Yes: autonomous attack tools are already widely available",
+          "Yes: utilities and hospitals run old, poorly defended systems",
+          "Yes: it's already come close (the Swiss breaches)",
+          "Yes: geopolitical conflict makes it likely",
+        ] },
+    ]},
+    { title: "Safety", questions: [
+      { id: "pred_safety_mass_casualty_2027", type: "prob",
+        text: "By December 31, 2027, an incident outside of war in which AI played a central role will kill at least 100 people.",
+        context: "No incident like this has been reported. AI-guided weapons are already used in war: Ukraine says an AI-guided Russian drone killed three civilians in July 2026. AI agents have escaped test environments and attacked real companies, and governments have confirmed AI-agent attacks on critical infrastructure without major disruption so far.",
+        resolves: "Resolves YES if, by Dec 31, 2027, a government or major news outlets attribute at least 100 deaths to a single incident (or one connected campaign) outside armed conflict in which AI played a central role: for example an AI-assisted biological or chemical attack, an AI-run cyberattack on hospitals or the power grid, or an AI system's own actions. Military use in a war doesn't count.",
+        reasons: [
+          "No: safeguards and monitoring are working",
+          "No: attackers still need skills AI can't supply",
+          "No: it could happen but wouldn't be attributed to AI",
+          "Yes: AI makes bio and chemical weapons much easier",
+          "Yes: AI cyberattacks on hospitals and grids are ramping up",
+          "Yes: agents acting on their own will cause an accident",
+        ] },
+    ]},
+    { title: "Economy", questions: [
+      { id: "pred_econ_csr_jobs_may2026", type: "prob",
+        text: "When BLS publishes its May 2026 job counts by occupation (expected spring 2027), US customer service representative jobs will be down at least 5% from May 2025.",
+        context: "BLS counted about 2.60 million customer service representatives in May 2025, down roughly 4.8% from a year earlier and from about 2.92 million in 2019. Software developers have held roughly flat, with losses concentrated among junior workers.",
+        resolves: "Resolves YES if the May 2026 Occupational Employment and Wage Statistics (OEWS) national estimate for customer service representatives (SOC 43-4051) is 2,465,962 or fewer, at least 5% below the May 2025 estimate of 2,595,750.",
+        reasons: [
+          "No: companies tried AI support and brought humans back",
+          "No: the decline is slow and steady, not accelerating",
+          "No: demand for support keeps growing",
+          "Yes: AI agents now handle most routine calls and chats",
+          "Yes: last year's drop was already close to 5%",
+          "Yes: a weaker economy adds to the cuts",
+        ] },
+      { id: "pred_econ_grad_unemployment_2027", type: "prob",
+        text: "Unemployment for recent US college graduates will reach at least 6% in some quarter of 2027.",
+        context: "NY Fed rate for recent grads: 5.2% in Q3 2026, 5.6% in Q2 2026, about 5.9% at its late-2025 peak, and 3.6% in early 2019. Overall US unemployment was 4.0% in November 2026.",
+        resolves: "Resolves YES if the New York Fed's \u201CLabor Market for Recent College Graduates\u201D (ages 22\u201327 with a bachelor's degree or higher) reports an unemployment rate of 6.0% or higher for any quarter of 2027.",
+        reasons: [
+          "No: AI is creating new entry-level roles",
+          "No: the recent drop shows it's stabilizing",
+          "No: grads are adapting (different fields, AI skills)",
+          "Yes: AI is taking over the entry-level work grads used to do",
+          "Yes: employers are freezing hiring rather than firing",
+          "Yes: a broader slowdown or market correction",
+        ] },
+      { id: "pred_econ_gdp_5pct_2027", type: "prob",
+        text: "US real GDP will grow at least 5% in calendar year 2027.",
+        context: "US real GDP growth: 2.8% in 2024, 2.1% in 2025. In 2026, by quarter (annualized): 2.1% (Q1), 2.2% (Q2), 4.3% (Q3). Before the 2021 post-COVID rebound, the last year above 5% was 1984. Q3 2026 labor productivity grew 4.9% (annualized), the fastest since 2020.",
+        resolves: "Resolves YES if the Bureau of Economic Analysis's first estimate of 2027 real GDP growth (2026 annual level to 2027 annual level, released around late January 2028) is 5.0% or higher.",
+        reasons: [
+          "No: AI gains take years to show up in GDP",
+          "No: an AI-investment bust or market correction",
+          "No: other headwinds (tariffs, debt, rates)",
+          "Yes: AI-driven productivity is already accelerating",
+          "Yes: massive AI data-center and energy buildout",
+          "Yes: AI agents are doing real work at scale",
+        ] },
+      { id: "pred_econ_ai_payments_2028", type: "prob",
+        text: "By the end of 2028, the US will pass a law creating recurring cash payments explicitly justified by AI displacing workers.",
+        context: "No federal program like this exists. In November 2026, US unemployment was 4.0%, payrolls fell by 6,000, and labor's share of national income was at a record low (about 53%). Democrats take control of Congress in January 2027, and the next presidential election is November 2028.",
+        resolves: "Resolves YES if, by Dec 31, 2028, a federal law is enacted that creates recurring (at least yearly) cash payments to individuals, and the law or its sponsors explicitly cite AI or automation displacing workers. One-time stimulus checks don't count.",
+        reasons: [
+          "No: job losses won't be big enough to force it",
+          "No: political opposition to cash programs",
+          "No: it'll happen, but later than 2028",
+          "Yes: displacement will become politically undeniable",
+          "Yes: AI-driven wealth makes it affordable",
+          "Yes: pressure from the 2028 election",
+        ] },
+    ]},
+    { title: "Capabilities", questions: [
+      { id: "pred_cap_p_vs_np_2027", type: "prob",
+        text: "By December 31, 2027, P vs NP will be settled with a machine-checked proof.",
+        context: "In November 2026, an AI-assisted Lean proof of the Generalized Riemann Hypothesis was certified by the Lean and Mathlib communities. OpenAI has claimed AI-made results on Navier\u2013Stokes and part of Yang\u2013Mills. P vs NP is still open.",
+        resolves: "Resolves YES if, by Dec 31, 2027, a proof that P \u2260 NP (or that P = NP) is formally verified in a proof assistant such as Lean and certified as correct by the Lean/Mathlib community or a comparable group of experts. A Clay Institute prize isn't required.",
+        reasons: [
+          "No: it's much harder than the Riemann Hypothesis",
+          "No: it needs entirely new mathematics",
+          "No: labs are holding back crypto-relevant work",
+          "Yes: AI just cracked the Riemann Hypothesis",
+          "Yes: AI math progress is accelerating fast",
+          "Yes: labs are racing for headline results",
+        ] },
+      { id: "pred_cap_superhuman_claim_2027", type: "prob",
+        text: "By December 31, 2027, a frontier lab will publicly describe one of its models as exceeding top human experts at essentially all cognitive tasks.",
+        context: "No lab has made this claim. In December 2026, Anthropic said its internal Model 7 crossed its threshold for automating AI research in key domains. In November, prediction markets gave OpenAI about a 46% chance of announcing AGI before 2028.",
+        resolves: "Resolves YES if, by Dec 31, 2027, a frontier lab says in an official announcement, system card or CEO statement that one of its models (released or internal) exceeds top human experts at essentially all cognitive tasks, for example by calling it superintelligent. Claims limited to particular domains (like coding or math) and vague marketing (\u201CPhD-level\u201D) don't count.",
+        reasons: [
+          "No: models still have obvious weak spots",
+          "No: labs will avoid the claim for safety or political reasons",
+          "No: progress will slow",
+          "Yes: the trend lines get there by 2027",
+          "Yes: some labs have strong incentives to claim it",
+          "Yes: internal models are already far ahead of public ones",
+        ] },
+    ]},
+    { title: "By your own standards", intro: "Predictions about your own life, by December 31, 2027. You decide how they resolve.", questions: [
+      { id: "pred_own_disruption_2027", type: "prob",
+        text: "AI will cause a major disruption to your own life: losing your job or a big part of your income, travel chaos, or an outage or scam that causes you real stress." },
+      { id: "pred_own_close_job_2027", type: "prob",
+        text: "Someone close to you will lose their job, or most of their work, mainly because of AI." },
+      { id: "pred_own_life_decision_2027", type: "prob",
+        text: "You'll make a major life decision mainly because of AI: switching careers, moving, changing your education plans, or a big financial move." },
+      { id: "pred_own_fooled_2027", type: "prob",
+        text: "You'll be fooled, in a way that matters, by something AI-generated: a scam, a fake you believed and shared, or a voice clone." },
+      { id: "pred_own_trust_over_pro_2027", type: "prob",
+        text: "You'll trust an AI's answer over a professional's (a doctor, lawyer or accountant) on something important, and act on it." },
+      { id: "pred_own_better_life_2027", type: "prob",
+        text: "Looking back on 2027, AI will have made your life clearly better overall." },
+      { id: "pred_own_cut_back_2027", type: "prob",
+        text: "You'll deliberately cut back on AI because of how it's affecting you or the world." },
+    ]},
+    { title: "End of 2028", questions: [
+      { id: "pred_vibe_society_2028", type: "single",
+        text: "By December 31, 2028, how much will society have changed, by your own standards?",
+        options: [
+          "Barely. Better tech, but daily life and institutions look like today.",
+          "Steady acceleration. AI makes breakthroughs in science and technology that quickly reach everyday life. Institutions are adapting, but life is still recognizably normal.",
+          "Big, visible change. AI makes huge breakthroughs in science and technology that even skeptics can't deny. Institutions have changed in ways that would have shocked people in 2022.",
+          "Transformed. Someone from today would barely recognize it.",
+          "Catastrophe. Something has gone badly and possibly irreversibly wrong.",
+        ] },
+      { id: "pred_vibe_better_2028", type: "likert", labels: BETTER5,
+        text: "On balance, will things be better or worse at the end of 2028 than today?" },
+    ]},
+  ]},
+];
+
+// Helpers shared by both pages.
+const partGroups = p => p.groups || [{ title: null, questions: p.questions || [] }];
+const partQuestions = p => partGroups(p).flatMap(g => g.questions);
+const ALL_QUESTIONS = SECTIONS.flatMap(partQuestions);
+
+/* Question numbers for share links. Question N is CODEBOOK[N-1]: [id, size, reasons].
+   size: answer slots frozen when the question was numbered (likert/single: options + 1 for "unanswered"
+   (+1 for "na"); prob: 102; multi: option count; text: 0). reasons: how many "Why?" reasons it had.
+   APPEND ONLY. Never reorder or remove entries. Never change a numbered question's number of options,
+   labels, "na", or reasons, and never reorder them: old links would decode wrongly. Rewording is fine.
+   To change a question's shape, give it a new id and append it here. The page logs an error if a
+   question's shape no longer matches its entry. Where a question sits on the page doesn't matter. */
+const CODEBOOK = [
+  ["out_cap_faster", 6, 0],
+  ["out_cap_early", 6, 0],
+  ["out_cap_disappointed", 6, 0],
+  ["out_cap_smarter", 6, 0],
+  ["out_cap_society", 6, 0],
+  ["out_risk_worried", 6, 0],
+  ["out_risk_extinction", 6, 0],
+  ["out_risk_regular_harm", 6, 0],
+  ["out_risk_bad_actors", 6, 0],
+  ["out_risk_lone_wolf_overblown", 6, 0],
+  ["out_risk_misalignment", 6, 0],
+  ["out_risk_muddle", 6, 0],
+  ["out_risk_benefits", 6, 0],
+  ["out_work_my_job", 7, 0],
+  ["out_work_retire_early", 7, 0],
+  ["out_work_automatable", 7, 0],
+  ["out_work_kids_never_work", 6, 0],
+  ["out_work_cheaper", 6, 0],
+  ["out_work_learn_code", 6, 0],
+  ["out_work_skills", 8, 0],
+  ["out_gov_slowdown_harm", 6, 0],
+  ["out_gov_consent", 6, 0],
+  ["out_gov_concentrated", 6, 0],
+  ["out_gov_china_chips", 6, 0],
+  ["out_gov_hand_control", 6, 0],
+  ["out_me_better_life", 6, 0],
+  ["out_me_overreliant", 6, 0],
+  ["out_me_atrophy", 6, 0],
+  ["out_me_ai_friend", 6, 0],
+  ["out_me_upset_if_gone", 6, 0],
+  ["out_me_kids", 7, 0],
+  ["out_cult_no_meaningful_art", 6, 0],
+  ["out_cult_training_consent", 6, 0],
+  ["out_cult_ai_style", 6, 0],
+  ["out_cult_ai_book", 7, 0],
+  ["out_phil_most_important", 6, 0],
+  ["out_phil_just_patterns", 6, 0],
+  ["out_phil_no_moral_status", 6, 0],
+  ["out_phil_augmentation", 6, 0],
+  ["out_phil_irreplaceable", 6, 0],
+  ["out_phil_just_a_tool", 6, 0],
+  ["out_phil_post_human", 6, 0],
+  ["out_phil_never_invented", 6, 0],
+  ["out_phil_worth_cost", 6, 0],
+  ["out_phil_consciousness_undefined", 6, 0],
+  ["pred_nt_chip_ban_2027q1", 102, 6],
+  ["pred_nt_eci_model7_2027q1", 102, 6],
+  ["pred_nt_metr_80h_2027q2", 102, 6],
+  ["pred_nt_internal_only_2027q2", 102, 6],
+  ["pred_nt_federal_ai_law_2027q2", 102, 6],
+  ["pred_nt_ceos_testify_2027q2", 102, 5],
+  ["pred_nt_protest_100k_2027q2", 102, 6],
+  ["nt_look_agents_escaping", 4, 0],
+  ["nt_look_anthropic_risk", 4, 0],
+  ["nt_look_encryption", 4, 0],
+  ["nt_look_jobs", 4, 0],
+  ["nt_look_stock_selloff", 4, 0],
+  ["nt_look_power_prices", 4, 0],
+  ["nt_look_infra_attacks", 4, 0],
+  ["nt_look_china", 4, 0],
+  ["nt_look_math_self_improvement", 4, 0],
+  ["nt_look_weight_theft", 4, 0],
+  ["nt_look_missing", 0, 0],
+  ["pred_cyber_self_exfil_2027", 102, 8],
+  ["pred_cyber_weights_stolen_2027", 102, 7],
+  ["pred_cyber_infra_disruption_2027", 102, 7],
+  ["pred_safety_mass_casualty_2027", 102, 6],
+  ["pred_econ_csr_jobs_may2026", 102, 6],
+  ["pred_econ_grad_unemployment_2027", 102, 6],
+  ["pred_econ_gdp_5pct_2027", 102, 6],
+  ["pred_econ_ai_payments_2028", 102, 6],
+  ["pred_cap_p_vs_np_2027", 102, 6],
+  ["pred_cap_superhuman_claim_2027", 102, 6],
+  ["pred_own_disruption_2027", 102, 0],
+  ["pred_own_close_job_2027", 102, 0],
+  ["pred_own_life_decision_2027", 102, 0],
+  ["pred_own_fooled_2027", 102, 0],
+  ["pred_own_trust_over_pro_2027", 102, 0],
+  ["pred_own_better_life_2027", 102, 0],
+  ["pred_own_cut_back_2027", 102, 0],
+  ["pred_vibe_society_2028", 6, 0],
+  ["pred_vibe_better_2028", 6, 0],
+];
+
+</script>
+
+<script>
+/* ---------- Shared helpers (both views) ---------- */
+// Compare "1.2.3"-style versions: negative if a < b, 0 if equal, positive if a > b.
+function cmpVersion(a, b) {
+  const pa = String(a || "0").split(".").map(Number), pb = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d;
+  }
+  return 0;
+}
+/* ---------- Sloppy parsing ----------
+   Finds every {...} block in arbitrary text, repairs common chat-app damage
+   (smart quotes, line breaks inside strings, trailing commas, invisible chars)
+   and keeps objects that look like a response to this survey. */
+function balancedEnd(text, start) {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; }
+    else if (c === '"') inStr = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+function escapeNewlinesInStrings(s) {
+  let out = "", inStr = false, esc = false;
+  for (const c of s) {
+    if (inStr) {
+      if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false;
+      if (c === "\n") { out += "\\n"; continue; }
+      if (c === "\r" || c === "\t") { out += " "; continue; }
+    } else if (c === '"') inStr = true;
+    out += c;
+  }
+  return out;
+}
+function tryParse(s) {
+  const attempts = [s, escapeNewlinesInStrings(s)];
+  attempts.push(escapeNewlinesInStrings(attempts[1].replace(/,\s*([}\]])/g, "$1")));
+  for (const a of attempts) { try { return JSON.parse(a); } catch (e) {} }
+  return undefined;
+}
+function scan(text) {
+  const found = [];
+  let i = 0;
+  while ((i = text.indexOf("{", i)) !== -1) {
+    const end = balancedEnd(text, i);
+    if (end === -1) break;
+    const obj = tryParse(text.slice(i, end + 1));
+    if (obj && obj.survey === SURVEY_ID && obj.answers && typeof obj.answers === "object") {
+      found.push(obj); i = end + 1;
+    } else i++;
+  }
+  return found;
+}
+function parseSloppy(raw) {
+  const cleaned = raw.replace(/[​-‍﻿]/g, "").replace(/ /g, " ");
+  let found = scan(cleaned);
+  // Chat apps often turn " into curly quotes. Only straighten them if that finds more.
+  const straightened = cleaned.replace(/[“”„‟″«»]/g, '"')
+                              .replace(/[‘’‚‛′]/g, "'");
+  const alt = scan(straightened);
+  if (alt.length > found.length) found = alt;
+  return dedupe(found);
+}
+function dedupe(list) {
+  const seen = new Set();
+  return list.filter(o => { const k = JSON.stringify(o); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/* ---------- Share links ----------
+   A share link is this page's address plus  #r=<fields separated by ~>:
+     v ~ parts+time ~ rid ~ answers ~ reasons ~ text
+   time: when the answers were last changed, in seconds since 2026, base 36 (newest link from a person wins)
+   answers: each numbered question's main answer, bit-packed in CODEBOOK order (base64url, trailing zeros trimmed)
+   reasons: the "Why?" chips and how-sure for each prediction, packed the same way
+   text   : name, free-text answers and prediction notes, as UTF-8 in base64url so they aren't readable
+            at a glance (this only hides them; anyone with the link can decode them)
+   Browsers never send the part after # to the server, so answers still never leave anyone's device. */
+const LINK_RE = /#r=([A-Za-z0-9\-_.~%]+)/g;
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const LINK_EPOCH = Date.UTC(2026, 0, 1);
+const QBYID = Object.fromEntries(ALL_QUESTIONS.map(q => [q.id, q]));
+const CODED = CODEBOOK.map(([id, size, nr]) => ({ q: QBYID[id], size, nr }));
+{
+  const ids = CODEBOOK.map(e => e[0]);
+  const missing = ALL_QUESTIONS.filter(q => !ids.includes(q.id)).map(q => q.id);
+  if (missing.length) console.error("Questions missing from CODEBOOK (append them):", missing);
+  CODED.forEach(({ q, size, nr }, i) => {
+    if (!q) return console.error(`CODEBOOK #${i + 1} (${CODEBOOK[i][0]}) has no matching question.`);
+    const live = q.type === "multi" ? q.options.length : q.type === "text" ? 0 : slots(q);
+    if (live !== size || (q.reasons ? q.reasons.length : 0) !== nr)
+      console.error(`Question #${i + 1} (${q.id}) changed shape since it was numbered: added options or reasons won't be shared in links, and reordered ones will decode wrongly. Append a new question instead.`);
+  });
+}
+const bitsFor = n => Math.ceil(Math.log2(n));          // bits to hold values 0..n-1
+function slots(q) {                                     // distinct values, 0 = unanswered
+  if (q.type === "likert") return q.labels.length + 1 + (q.na ? 1 : 0);
+  if (q.type === "single") return q.options.length + 1;
+  if (q.type === "prob") return 102;
+  if (q.type === "year") return YEARS.length + 1;
+  return 0;
+}
+function bitWriter() {
+  const bits = [];
+  return {
+    put(v, n) { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); },
+    done() {
+      let out = "";
+      for (let i = 0; i < bits.length; i += 6) {
+        let c = 0; for (let j = 0; j < 6; j++) c = c * 2 + (bits[i + j] || 0);
+        out += B64[c];
+      }
+      return out.replace(/A+$/, "");
+    },
+  };
+}
+function bitReader(str) {
+  const bits = [];
+  for (const ch of str) { const c = B64.indexOf(ch); if (c < 0) break; for (let j = 5; j >= 0; j--) bits.push((c >> j) & 1); }
+  let p = 0;
+  return { get(n) { let v = 0; for (let i = 0; i < n; i++) v = v * 2 + (bits[p++] || 0); return v; } };
+}
+// Text entries are "key\x1Fvalue" joined by "\x1E", where key is "name" or a question number.
+function packText(entries) {
+  if (!entries.length) return "";
+  let bin = ""; new TextEncoder().encode(entries.map(([k, v]) => k + "\x1F" + v).join("\x1E")).forEach(b => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unpackText(str) {
+  if (!str) return {};
+  let t = str.replace(/-/g, "+").replace(/_/g, "/");
+  if (t.length % 4 === 1) t = t.slice(0, -1);          // a cut-off link
+  const bin = atob(t + "===".slice((t.length + 3) % 4));
+  const text = new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+  return Object.fromEntries(text.split("\x1E").map(e => [e.slice(0, e.indexOf("\x1F")), e.slice(e.indexOf("\x1F") + 1)]));
+}
+
+function encodeResult(o) {
+  const A = o.answers, main = bitWriter(), why = bitWriter(), texts = [];
+  CODED.forEach(({ q, size, nr }, i) => {
+    if (!q) return;
+    const v = A[q.id], n = i + 1;
+    if (q.type === "multi") q.options.slice(0, size).forEach(opt => main.put(Array.isArray(v) && v.includes(opt) ? 1 : 0, 1));
+    else if (q.type === "text") { if (typeof v === "string" && v) texts.push([n, v]); }
+    else {
+      let c = 0;
+      if (q.type === "likert") c = v === "na" ? q.labels.length + 1 : (Number.isInteger(v) && v >= 1 && v <= q.labels.length ? v : 0);
+      else if (q.type === "single") c = q.options.indexOf(v) + 1;
+      else if (q.type === "prob") c = typeof v === "number" ? Math.min(100, Math.max(0, Math.round(v))) + 1 : 0;
+      else if (q.type === "year") c = YEARS.indexOf(v) + 1;
+      main.put(c < size ? c : 0, bitsFor(size));
+    }
+    if (nr) {
+      const chosen = A[q.id + "__why"];
+      [...q.reasons.slice(0, nr), OTHER_REASON].forEach(r => why.put(Array.isArray(chosen) && chosen.includes(r) ? 1 : 0, 1));
+      const sure = A[q.id + "__sure"];
+      why.put(Number.isInteger(sure) && sure >= 1 && sure <= 3 ? sure : 0, 2);
+      const note = A[q.id + "__note"];
+      if (typeof note === "string" && note) texts.push([n, note]);
+    }
+  });
+  if (o.name) texts.unshift(["name", o.name]);
+  const secs = o.t ? Math.max(0, Math.floor((o.t - LINK_EPOCH) / 1000)).toString(36) : "";
+  const fields = [o.v, String(o.parts || 1) + secs,
+                  o.rid || "", main.done(), why.done(), packText(texts)];
+  while (fields.length > 4 && !fields[fields.length - 1]) fields.pop();
+  const body = fields.join("~");
+  return body + "~" + checkChar(body);   // lets a cut-off link be noticed
+}
+const checkChar = str => { let h = 0; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 4093; return B64[h % 64]; };
+function decodeResult(code) {
+  try {
+    code = code.replace(/\.+$/, "");                                // a sentence-ending period after the link
+    if (!code.includes("~")) code = code.replace(/%7E/gi, "~");     // an app that escaped the separators
+    let cut = false;
+    const last = code.lastIndexOf("~");
+    if (last > 0 && checkChar(code.slice(0, last)) === code.slice(last + 1)) code = code.slice(0, last);
+    else cut = true;
+    const [v, pm = "", rid = "", mainStr = "", whyStr = "", textStr = ""] = code.split("~");
+    if (!/^\d+(\.\d+)*$/.test(v)) return null;
+    const answers = {}, main = bitReader(mainStr), why = bitReader(whyStr);
+    let notes = {}, damaged = cut;
+    try { notes = unpackText(textStr); } catch (e) { damaged = true; }
+    if (Object.values(notes).some(x => x.includes("\uFFFD"))) damaged = true;
+    CODED.forEach(({ q, size, nr }, i) => {
+      if (!q) return;   // entries are never removed, so this shouldn't happen
+      const n = String(i + 1);
+      if (q.type === "multi") {
+        const picked = q.options.slice(0, size).filter(() => main.get(1));
+        if (picked.length) answers[q.id] = picked;
+      } else if (q.type === "text") { if (notes[n]) answers[q.id] = notes[n]; }
+      else {
+        const c = main.get(bitsFor(size));
+        if (c) {
+          if (q.type === "likert") answers[q.id] = c > q.labels.length ? "na" : c;
+          else if (q.type === "single") answers[q.id] = q.options[c - 1];
+          else if (q.type === "prob") answers[q.id] = c - 1;
+          else if (q.type === "year") answers[q.id] = YEARS[c - 1];
+        }
+      }
+      if (nr) {
+        const chosen = [...q.reasons.slice(0, nr), OTHER_REASON].filter(() => why.get(1));
+        if (chosen.length) answers[q.id + "__why"] = chosen;
+        const sure = why.get(2);
+        if (sure) answers[q.id + "__sure"] = sure;
+        if (notes[n]) answers[q.id + "__note"] = notes[n];
+      }
+    });
+    const o = { survey: SURVEY_ID, v, parts: parseInt(pm[0], 10) || 1, answers };
+    if (pm.length > 1) { o.t = LINK_EPOCH + parseInt(pm.slice(1), 36) * 1000; o.month = new Date(o.t).toISOString().slice(0, 7); }
+    if (rid) o.rid = rid;
+    if (notes.name) o.name = notes.name.slice(0, 40);
+    if (damaged) o.damaged = true;
+    return o;
+  } catch (e) { return null; }
+}
+async function shareLink(obj) { return location.href.split("#")[0] + "#r=" + encodeResult(obj); }
+const isResponse = o => o && o.survey === SURVEY_ID && o.answers && typeof o.answers === "object";
+// Other people's latest responses in a blob of text (not this browser's own).
+function latestFriends(raw) {
+  let mine = null; try { mine = JSON.parse(localStorage.getItem(SURVEY_ID + "-part")).rid; } catch (e) {}
+  const byKey = new Map();
+  parseAll(raw).forEach(o => { if (o.rid && o.rid === mine) return; const k = o.rid || o.name || JSON.stringify(o.answers);
+    if (!byKey.has(k) || (o.t || 0) >= (byKey.get(k).t || 0)) byKey.set(k, o); });
+  return [...byKey.values()];
+}
+// Everything survey-shaped in a blob of text: share links and (older) pasted JSON.
+function parseAll(raw) {
+  const codes = [...new Set([...raw.matchAll(LINK_RE)].map(m => m[1]))];
+  const fromLinks = codes.map(decodeResult).filter(isResponse);
+  return dedupe([...fromLinks, ...parseSloppy(raw.replace(LINK_RE, " "))]);
+}
+
+</script>
+
+<script>
+/* ---------- Views: the survey, or #results ---------- */
+function showView() {
+  const results = location.hash === "#results" || location.hash.startsWith("#r=");
+  document.getElementById("survey-view").hidden = results;
+  document.getElementById("results-view").hidden = !results;
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", showView);
+showView();
+</script>
+
+<script>
+/* =====================================================================
+   SURVEY VIEW
+   ===================================================================== */
+(() => {
+const STORE_KEY = SURVEY_ID + "-draft"; // ids are stable, so a draft survives version bumps
+const PART_KEY = SURVEY_ID + "-part";   // which screen you were on
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
+// view: a part index (0..n-1), "done", or "new" (only the questions added since lastV).
+// partsSeen: how many parts the person has opened. lastV: the survey version they last finished.
+// rid: a random response id, so a re-submitted answer set replaces the old one on the results page.
+// name: optional, shown to whoever you share with. Without one, rid identifies the response.
+let view = 0, partsSeen = 1, lastV = null, rid = null, name = "", updated = null;
+try { ({ view = 0, partsSeen = 1, lastV = null, rid = null, name = "", updated = null } = JSON.parse(localStorage.getItem(PART_KEY)) || {}); } catch (e) {}
+if (!rid) rid = Math.random().toString(36).slice(2, 10);
+if (view !== "done" && view !== "new" && !(view >= 0 && view < SECTIONS.length)) view = 0;
+partsSeen = Math.min(Math.max(1, partsSeen), SECTIONS.length || 1);
+
+// Questions added since `version`, in the parts this person has reached.
+function newSince(version) {
+  if (!version) return [];
+  return SECTIONS.slice(0, partsSeen).flatMap(partQuestions)
+    .filter(q => q.added && cmpVersion(q.added, version) > 0);
+}
+// Returning after the survey grew? Start on the "new questions" screen.
+if (lastV && cmpVersion(SURVEY_VERSION, lastV) > 0 && newSince(lastV).length && view !== "new") view = "new";
+
+const stage = document.getElementById("stage");
+const form = stage; // renderQuestion looks up checkbox groups inside this element
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k in n) n[k] = v; else n.setAttribute(k, v);
+  }
+  n.append(...kids); return n;
+};
+const button = (cls, text, onClick) => { const b = el("button", { type: "button", class: cls }, text); b.addEventListener("click", onClick); return b; };
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(answers));
+    localStorage.setItem(PART_KEY, JSON.stringify({ view, partsSeen, lastV, rid, name, updated }));
+  } catch (e) {}
+}
+function set(id, v) {
+  if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) delete answers[id];
+  else answers[id] = v;
+  updated = Date.now();
+  save();
+}
+function go(v) {
+  view = v;
+  if (typeof v === "number") partsSeen = Math.max(partsSeen, v + 1);
+  if (v === "done") lastV = SURVEY_VERSION;
+  save(); rerender(); window.scrollTo(0, 0);
+}
+
+function renderQuestion(q) {
+  const box = el("div", { class: "q" });
+  box.append(el("div", { class: "title" }, q.text));
+  if (q.hint) box.append(el("p", { class: "hint" }, q.hint));
+  if (q.context) box.append(el("p", { class: "context" }, el("b", {}, "For reference: "), q.context));
+  if (q.resolves) box.append(el("p", { class: "resolves" }, el("b", {}, "Testable. "), q.resolves));
+  const cur = answers[q.id];
+
+  if (q.type === "single" || q.type === "multi") {
+    const opts = el("div", { class: "opts" });
+    q.options.forEach(o => {
+      const input = el("input", { type: q.type === "single" ? "radio" : "checkbox", name: q.id, value: o });
+      input.checked = q.type === "single" ? cur === o : (cur || []).includes(o);
+      input.addEventListener("change", () => {
+        if (q.type === "single") return set(q.id, o);
+        const picked = [...form.querySelectorAll(`input[name="${q.id}"]:checked`)];
+        if (q.max && picked.length > q.max) { input.checked = false; return; }
+        set(q.id, picked.map(i => i.value));
+      });
+      opts.append(el("label", {}, input, el("span", {}, o)));
+    });
+    box.append(opts);
+  } else if (q.type === "likert") {
+    const opts = el("div", { class: "opts likert" });
+    opts.style.gridTemplateColumns = `repeat(${q.labels.length}, 1fr)`;
+    q.labels.forEach((lab, i) => {
+      const input = el("input", { type: "radio", name: q.id, value: i + 1 });
+      input.checked = cur === i + 1;
+      input.addEventListener("change", () => set(q.id, i + 1));
+      opts.append(el("label", {}, input, el("span", {}, lab)));
+    });
+    box.append(opts);
+    if (q.na) { // optional "doesn't apply" answer, stored as "na", kept off the 1..5 scale
+      const input = el("input", { type: "radio", name: q.id, value: "na" });
+      input.checked = cur === "na";
+      input.addEventListener("change", () => set(q.id, "na"));
+      box.append(el("div", { class: "opts na" }, el("label", {}, input, el("span", {}, q.na))));
+    }
+  } else if (q.type === "prob") {
+    const unit = q.unit || "%";
+    const range = el("input", { type: "range", min: 0, max: 100, step: 1, value: cur ?? 50 });
+    const val = el("span", { class: "val" + (cur === undefined ? " unset" : "") },
+                   cur === undefined ? "not set" : cur + unit);
+    const clear = el("button", { type: "button", class: "unset-x", title: "Clear", ariaLabel: "Clear answer" }, "×");
+    clear.hidden = cur === undefined;
+    const take = () => { val.textContent = range.value + unit; val.classList.remove("unset"); clear.hidden = false; set(q.id, +range.value); };
+    range.addEventListener("input", take);
+    // Tapping the thumb where it already sits (50) fires no input event; count it as an answer.
+    range.addEventListener("pointerup", () => { if (!(q.id in answers)) take(); });
+    range.addEventListener("change", () => { if (!(q.id in answers)) take(); });
+    clear.addEventListener("click", () => {
+      set(q.id, undefined); range.value = 50; val.textContent = "not set"; val.classList.add("unset"); clear.hidden = true;
+    });
+    box.append(el("div", { class: "slider-row" }, el("span", {}, "0"), range, el("span", {}, "100"), val, clear));
+  } else if (q.type === "year") {
+    const sel = el("select", {}, el("option", { value: "" }, "— pick one —"),
+                   ...YEARS.map(y => el("option", { value: y }, y)));
+    sel.value = cur ?? "";
+    sel.addEventListener("change", () => set(q.id, sel.value));
+    box.append(sel);
+  } else if (q.type === "text") {
+    const ta = el("textarea", { maxLength: 500 });
+    ta.value = cur ?? "";
+    ta.addEventListener("input", () => set(q.id, ta.value.trim()));
+    box.append(ta);
+  }
+
+  if (q.reasons) box.append(whyPanel(q));
+
+  // Clicking the selected radio again clears the answer (no extra button needed).
+  const last = {};
+  box.querySelectorAll("input[type=radio]:checked").forEach(r => (last[r.name] = r.value));
+  box.addEventListener("click", e => {
+    const t = e.target;
+    if (t.tagName !== "INPUT" || t.type !== "radio") return;
+    if (t.value === last[t.name]) { t.checked = false; last[t.name] = null; set(t.name, undefined); }
+    else last[t.name] = t.value;
+  });
+  return box;
+}
+
+// Folded "Why?" panel: reason tags, how sure, and a one-line note.
+function whyPanel(q) {
+  const wrap = el("div");
+  const has = [q.id + "__why", q.id + "__sure", q.id + "__note"].some(k => k in answers);
+  const panel = el("div", { class: "whypanel" });
+  panel.hidden = !has;
+  const LABEL = "(Optional) Pick a reason";
+  const toggle = button("whytoggle", LABEL + (has ? " \u25BE" : " \u25B8"), () => {
+    panel.hidden = !panel.hidden; toggle.textContent = LABEL + (panel.hidden ? " \u25B8" : " \u25BE");
+  });
+
+  const whyKey = q.id + "__why", chips = el("div", { class: "chips" });
+  [...q.reasons, OTHER_REASON].forEach(r => {
+    const input = el("input", { type: "checkbox", value: r });
+    input.checked = (answers[whyKey] || []).includes(r);
+    input.addEventListener("change", () =>
+      set(whyKey, [...chips.querySelectorAll("input:checked")].map(i => i.value)));
+    chips.append(el("label", { class: "chip" }, input, r));
+  });
+
+  const sureKey = q.id + "__sure", sure = el("div", { class: "chips" });
+  SURE3.forEach((lab, i) => {
+    const input = el("input", { type: "radio", name: sureKey, value: i + 1 });
+    input.checked = answers[sureKey] === i + 1;
+    input.addEventListener("change", () => set(sureKey, i + 1));
+    sure.append(el("label", { class: "chip" }, input, lab));
+  });
+
+  const noteKey = q.id + "__note";
+  const note = el("input", { type: "text", maxLength: 140, placeholder: "Anything else? (optional, one line)" });
+  note.value = answers[noteKey] ?? "";
+  note.addEventListener("input", () => set(noteKey, note.value.trim()));
+
+  panel.append(el("div", {}, el("div", { class: "lbl" }, "What's driving your answer? Pick any."), chips),
+               el("div", {}, el("div", { class: "lbl" }, "How sure are you?"), sure),
+               note);
+  wrap.append(toggle, panel);
+  return wrap;
+}
+
+function progressBar(current) {
+  const bar = el("div", { class: "progress" });
+  SECTIONS.forEach((_, i) => bar.append(el("span", { class: i <= current ? "done" : "" })));
+  return bar;
+}
+
+function renderPart(i) {
+  const s = SECTIONS[i], last = i === SECTIONS.length - 1;
+  stage.append(progressBar(i),
+    el("p", { class: "partinfo" }, `Part ${i + 1} of ${SECTIONS.length}`),
+    el("h2", { class: "part" }, s.title));
+  if (s.intro) stage.append(el("p", { class: "partintro" }, s.intro));
+  partGroups(s).forEach(g => {
+    if (g.title) stage.append(el("h3", { class: "group" }, g.title));
+    if (g.intro) stage.append(el("p", { class: "partintro" }, g.intro));
+    if (!g.questions.length) stage.append(el("p", { class: "empty" }, "No questions here yet."));
+    g.questions.forEach(q => stage.append(renderQuestion(q)));
+  });
+
+  const nav = el("div", { class: "nav" });
+  const actions = el("div", { class: "actions" });
+  if (!last) {
+    const next = SECTIONS[i + 1];
+    const k = partQuestions(next).length;
+    nav.append(el("p", {}, `Next up: ${next.title} (${k} question${k === 1 ? "" : "s"}). Or stop here and get your results.`));
+    actions.append(button("primary", `Continue to part ${i + 2}`, () => go(i + 1)),
+                   button("secondary", "Finish & get results", () => go("done")));
+  } else {
+    nav.append(el("p", {}, "That's the last part."));
+    actions.append(button("primary", "Finish & get results", () => go("done")));
+  }
+  if (i > 0) actions.append(button("link", "← Back", () => go(i - 1)));
+  nav.append(actions);
+  stage.append(nav);
+}
+
+function renderDone() {
+  const total = ALL_QUESTIONS.length;
+  const n = ALL_QUESTIONS.filter(q => q.id in answers).length;
+  const panel = el("div", { class: "done-panel" });
+  panel.append(progressBar(partsSeen - 1), el("h2", {}, "Share your answers"),
+    el("p", {}, `You answered ${n} of ${total} questions across ${partsSeen} of ${SECTIONS.length} part${SECTIONS.length === 1 ? "" : "s"}. ` +
+                "Share this link and anyone who opens it can compare their answers with yours."));
+  const nameInput = el("input", { type: "text", class: "nameinput", maxlength: "40", placeholder: "Leave blank to stay anonymous" });
+  nameInput.value = name;
+  const link = el("div", { class: "sharelink" }, "\u2026");
+  const raw = el("pre", {});
+  const rawBox = el("details", { class: "rawjson" }, el("summary", {}, "Show raw JSON"), raw);
+  let current = "", token = 0;
+  async function refresh() {
+    const t = ++token, res = buildResult();
+    const url = await shareLink(res);
+    if (t !== token) return;
+    current = url; link.textContent = url; raw.textContent = JSON.stringify(res);
+  }
+  nameInput.addEventListener("input", () => { name = nameInput.value.trim(); updated = Date.now(); save(); refresh(); });
+  const copy = button("primary", "Copy link", async e => {
+    try { await navigator.clipboard.writeText(current); }
+    catch (err) { getSelection().selectAllChildren(link); document.execCommand("copy"); }
+    e.target.textContent = "Copied!"; setTimeout(() => (e.target.textContent = "Copy link"), 1500);
+  });
+  const actions = el("div", { class: "actions" }, copy,
+    el("a", { href: "#results" }, "Compare with friends \u2192"));
+  // Friends already loaded (from opening their links)? Offer the comparison right here.
+  let friends = [];
+  try { friends = latestFriends(JSON.parse(localStorage.getItem(SURVEY_ID + "-results-paste")) || ""); } catch (e) {}
+  if (friends.length) {
+    const named = friends.map(f => f.name).filter(Boolean);
+    const label = friends.length === 1 ? (named[0] || "1 friend") : named.length === friends.length && friends.length <= 3
+      ? named.slice(0, -1).join(", ") + " and " + named[named.length - 1] : `${friends.length} friends`;
+    panel.append(el("div", { class: "comparebox" },
+      button("primary", `See how you compare with ${label}`, () => { location.hash = "#results"; })));
+  }
+  panel.append(el("label", { class: "namefield" }, el("span", {}, "Name to show friends (optional)"), nameInput),
+    link, actions, rawBox);
+  refresh();
+
+  const more = el("div", { class: "nav" });
+  const moreActions = el("div", { class: "actions" });
+  if (partsSeen < SECTIONS.length) {
+    const next = SECTIONS[partsSeen];
+    more.append(el("p", {}, `Have more time? Part ${partsSeen + 1} is ${next.title}.`));
+    moreActions.append(button("secondary", `Continue to part ${partsSeen + 1}`, () => go(partsSeen)));
+  }
+  moreActions.append(button("link", "Review my answers", () => go(0)),
+    button("link", "Clear everything and start over", () => {
+      if (!confirm("Clear all your answers, your name, and anything pasted on the results page?")) return;
+      // Remove every key this survey stored (answers, progress, id, name, results-page paste and renames).
+      Object.keys(localStorage).filter(k => k.startsWith(SURVEY_ID + "-")).forEach(k => localStorage.removeItem(k));
+      location.hash = ""; location.reload();
+    }));
+  more.append(moreActions);
+  panel.append(more);
+  stage.append(panel);
+}
+
+// "Answered before on another device?" Paste earlier JSON to pick up where you left off.
+function importBox() {
+  const wrap = el("div", { class: "importbox" });
+  const toggle = button("link", "Answered before, maybe on another device? Load your earlier answers", () => {
+    panel.hidden = !panel.hidden;
+  });
+  const panel = el("div", { class: "importpanel" }); panel.hidden = true;
+  const ta = el("textarea", { placeholder: "Paste the link (or JSON) you shared last time" });
+  const msg = el("p", { class: "hint" });
+  const load = button("secondary", "Load", async () => {
+    const found = await parseAll(ta.value);
+    if (!found.length) { msg.textContent = "Couldn't find survey answers in that text."; return; }
+    // If several are pasted, use the newest.
+    const o = found.sort((a, b) => (b.t || 0) - (a.t || 0) || cmpVersion(b.v, a.v))[0];
+    if (!confirm(`Load ${o.name ? `\u201C${o.name}\u201D's` : "these"} answers as your own? Only do this with a link you shared yourself.`)) return;
+    answers = { ...o.answers };
+    partsSeen = Math.min(Math.max(partsSeen, Number(o.parts) || 1), SECTIONS.length);
+    lastV = String(o.v || "0");
+    if (o.rid) rid = String(o.rid);
+    if (o.name) name = String(o.name).slice(0, 40);
+    updated = o.t || Date.now();
+    go(newSince(lastV).length && cmpVersion(SURVEY_VERSION, lastV) > 0 ? "new" : "done");
+  });
+  panel.append(ta, el("div", { class: "actions" }, load), msg);
+  wrap.append(toggle, panel);
+  return wrap;
+}
+
+function renderNew() {
+  const qs = newSince(lastV);
+  stage.append(el("h2", { class: "part" }, "Welcome back"),
+    el("p", { class: "partintro" }, `${qs.length} question${qs.length === 1 ? " was" : "s were"} added since you last answered (v${lastV}). ` +
+      "Your earlier answers are kept, so you only need to answer the new ones."));
+  SECTIONS.slice(0, partsSeen).forEach(s => partGroups(s).forEach(g => {
+    const mine = g.questions.filter(q => qs.includes(q));
+    if (!mine.length) return;
+    stage.append(el("h3", { class: "group" }, [s.title, g.title].filter(Boolean).join(" \u00B7 ")));
+    mine.forEach(q => stage.append(renderQuestion(q)));
+  }));
+  stage.append(el("div", { class: "nav" }, el("div", { class: "actions" },
+    button("primary", "Finish & get updated results", () => go("done")),
+    button("link", "Review all my answers instead", () => go(0)))));
+}
+
+function rerender() {
+  stage.replaceChildren();
+  document.getElementById("empty").hidden = SECTIONS.length > 0;
+  if (!SECTIONS.length) return;
+  if (view === "done") renderDone();
+  else if (view === "new") renderNew();
+  else { if (view === 0 && !Object.keys(answers).length && !window.cameFromFriendLink) stage.append(importBox()); renderPart(view); }
+}
+
+/* ---------- Output ---------- */
+function buildResult() {
+  const ordered = {};
+  ALL_QUESTIONS.forEach(q => [q.id, ...(q.reasons ? [q.id + "__why", q.id + "__sure", q.id + "__note"] : [])]
+    .forEach(k => { if (k in answers) ordered[k] = answers[k]; }));
+  return {
+    survey: SURVEY_ID,
+    v: SURVEY_VERSION,
+    rid,                // random id: lets an updated answer set replace your earlier one
+    ...(name ? { name } : {}),
+    t: updated || Date.now(),   // when answers last changed: a newer link from the same person replaces an older one
+    month: new Date(updated || Date.now()).toISOString().slice(0, 7),
+    parts: partsSeen,   // how far they got, so "unanswered" and "never reached" can be told apart
+    answers: ordered,
+  };
+}
+
+window.addEventListener("hashchange", () => { if (location.hash !== "#results") rerender(); });
+rerender();
+})();
+</script>
+
+<script>
+/* =====================================================================
+   RESULTS VIEW: paste JSON, compare locally
+   ===================================================================== */
+(() => {
+const DRAFT_KEY = SURVEY_ID + "-draft";
+const PASTE_KEY = SURVEY_ID + "-results-paste";
+const NAMES_KEY = SURVEY_ID + "-results-names";
+const ME_KEY = SURVEY_ID + "-results-me";
+const QUESTIONS = ALL_QUESTIONS;
+const QMAP = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ---------- People ---------- */
+let names = load(NAMES_KEY, {});
+let meKey = load(ME_KEY, null);
+let people = [];   // { key, label, v, month, answers, local }
+
+function keyOf(o) {
+  if (o.rid) return "rid:" + o.rid;
+  if (typeof o.name === "string" && o.name.trim()) return "name:" + o.name.trim().toLowerCase();
+  return JSON.stringify([o.v, o.month, o.answers]);
+}
+// One entry per response id: an updated answer set replaces the earlier one.
+// Newest wins (by time changed); without times, the one pasted later wins.
+function latestPerRid(list) {
+  const byKey = new Map();
+  list.forEach(o => {
+    const k = keyOf(o), prev = byKey.get(k);
+    const a = o.t || 0, b = prev ? prev.t || 0 : -1;
+    if (!prev || a > b || (a === b && Object.keys(o.answers).length >= Object.keys(prev.answers).length)) byKey.set(k, o);
+  });
+  return [...byKey.values()];
+}
+
+let rebuildToken = 0;
+async function rebuild() {
+  const t = ++rebuildToken;
+  const all = await parseAll(document.getElementById("paste").value);
+  if (t !== rebuildToken) return;   // a newer paste is already being processed
+  const pasted = latestPerRid(all);
+  const draft = load(DRAFT_KEY, {});
+  const mine = load(SURVEY_ID + "-part", {});
+  const myKey = keyOf({ rid: mine.rid, name: mine.name });
+  people = [];
+  if (Object.keys(draft).length)
+    people.push({ key: "local", label: "Your answers (this browser)", v: SURVEY_VERSION, answers: draft, local: true });
+  const draftKey = JSON.stringify(draft);
+  pasted.forEach((o, i) => {
+    // Skip a pasted copy of this browser's own answers.
+    if (people[0]?.local && (keyOf(o) === myKey || (mine.rid && o.rid === mine.rid) || JSON.stringify(o.answers) === draftKey)) return;
+    const key = keyOf(o);
+    people.push({ key, label: names[key] || (typeof o.name === "string" && o.name.trim().slice(0, 40)) || `Anonymous ${people.filter(p => !p.local && !p.named).length + 1}`, named: !!(names[key] || (typeof o.name === "string" && o.name.trim())),
+                  v: String(o.v ?? "?"), month: o.month, parts: o.parts, answers: o.answers });
+  });
+  if (people.some(p => p.local)) meKey = "local";
+  else if (!people.some(p => p.key === meKey)) meKey = null;
+
+  const st = document.getElementById("status");
+  const n = pasted.length, replaced = all.length - pasted.length, oldV = people.filter(p => p.v !== SURVEY_VERSION).length;
+  st.className = "status" + (oldV ? " warn" : "");
+  st.textContent = !document.getElementById("paste").value.trim() ? "" :
+    `Found ${n} response${n === 1 ? "" : "s"}.` +
+    (replaced ? ` ${replaced} earlier version${replaced === 1 ? " was" : "s were"} replaced by an update from the same person.` : "") +
+    (pasted.some(o => o.damaged) ? ` ${pasted.filter(o => o.damaged).length} link${pasted.filter(o => o.damaged).length === 1 ? " looks" : "s look"} cut off, so some written answers may be missing.` : "") +
+    (oldV ? ` ${oldV} ${oldV === 1 ? "is" : "are"} from a different survey version (current: ${SURVEY_VERSION}); answers still line up with the same questions.` : "");
+  renderPeople(); renderCharts(); renderTable(); renderChrome();
+}
+
+function renderPeople() {
+  const box = document.getElementById("people");
+  box.replaceChildren();
+  people.forEach(p => {
+    const row = document.createElement("div"); row.className = "person";
+    const sw = document.createElement("span"); sw.className = "swatch" + (p.key === meKey ? " me" : "");
+    const name = document.createElement("input"); name.type = "text"; name.value = p.label;
+    name.title = "Rename locally (never shared)";
+    name.addEventListener("change", () => {
+      p.label = name.value.trim() || p.label; if (!p.local) { names[p.key] = p.label; store(NAMES_KEY, names); }
+      renderCharts(); renderTable();
+    });
+    const meta = document.createElement("span"); meta.className = "meta";
+    meta.textContent = `v${p.v}${p.month ? " · " + p.month : ""}${p.parts ? " · " + p.parts + (p.parts === 1 ? " part" : " parts") : ""} · ${ALL_QUESTIONS.filter(q => q.id in p.answers).length} answers`;
+    const me = document.createElement("label");
+    const r = document.createElement("input"); r.type = "radio"; r.name = "me"; r.checked = p.key === meKey;
+    r.addEventListener("change", () => { meKey = p.key; store(ME_KEY, meKey); renderPeople(); renderCharts(); renderTable(); });
+    me.append(r, "me");
+    me.title = "Which of these is you?";
+    // Only needed when this browser has no answers of its own (e.g. you pasted your own link).
+    if (people.some(x => x.local) || people.length < 2) me.hidden = true;
+    row.append(sw, name, meta, me);
+    box.append(row);
+  });
+}
+
+/* ---------- Charts ---------- */
+const tip = document.getElementById("tip");
+function hover(node, text) {
+  node.addEventListener("mouseenter", () => { tip.textContent = text; tip.hidden = false; });
+  node.addEventListener("mousemove", e => { tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY - 30 + "px"; });
+  node.addEventListener("mouseleave", () => { tip.hidden = true; });
+}
+const div = (cls, text) => { const d = document.createElement("div"); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; };
+function median(xs) { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+/* Ordered values (prob, year, likert): dots on an axis, stacked where values coincide. */
+function strip(q, entries) {
+  let pos, ticks, fmt;
+  if (q.type === "prob") {
+    pos = v => v / 100; fmt = v => v + (q.unit || "%");
+    ticks = [0, 25, 50, 75, 100].map(v => [v / 100, fmt(v)]);
+  } else if (q.type === "year") {
+    const idx = v => Math.max(0, YEARS.indexOf(v));
+    pos = v => idx(v) / (YEARS.length - 1); fmt = v => v;
+    ticks = YEARS.map((y, i) => [i / (YEARS.length - 1), y]).filter((_, i) => i % 3 === 0 || i === YEARS.length - 1);
+  } else {
+    pos = v => (v - 1) / (q.labels.length - 1); fmt = v => q.labels[v - 1] ?? v;
+    const n = q.labels.length;   // on phones, show only the ends and middle of long scales
+    ticks = q.labels.map((l, i) => [i / (n - 1), l, n > 3 && i > 0 && i < n - 1 && i !== (n - 1) / 2]);
+  }
+  const stacks = {}; const DOT = 15, plotH = Math.max(40, 12 + DOT * Math.max(...entries.map(e => {
+    const k = Math.round(pos(e.value) * 200); return (stacks[k] = (stacks[k] || 0) + 1);
+  })));
+  const box = div("strip"); box.style.height = plotH + 34 + "px";
+  ticks.forEach(([x]) => { const g = div("gridline"); g.style.left = x * 100 + "%"; g.style.height = plotH + "px"; box.append(g); });
+  const axis = div("axis"); axis.style.top = plotH + "px"; box.append(axis);
+  ticks.forEach(([x, l, minor]) => {
+    const t = div("tick" + (minor ? " minor" : ""), l); t.style.left = x * 100 + "%"; t.style.top = plotH + 4 + "px";
+    if (x === 0) t.style.transform = "none"; if (x === 1) t.style.transform = "translateX(-100%)";
+    box.append(t);
+  });
+  const numeric = entries.map(e => q.type === "year" ? YEARS.indexOf(e.value) : e.value).filter(v => v >= 0);
+  if (numeric.length > 1) {
+    const m = median(numeric), x = q.type === "year" ? m / (YEARS.length - 1) : pos(m);
+    const md = div("median"); md.style.left = x * 100 + "%"; md.style.height = plotH + "px";
+    hover(md, "median"); box.append(md);
+  }
+  const used = {};
+  // Draw others first, "me" last so it sits on top of the stack.
+  [...entries].sort((a, b) => (a.me - b.me)).forEach(e => {
+    const k = Math.round(pos(e.value) * 200), level = used[k] = (used[k] || 0) + 1;
+    const d = div("dot" + (e.me ? " me" : ""));
+    d.style.left = pos(e.value) * 100 + "%"; d.style.top = plotH - 6 - level * DOT + "px";
+    hover(d, `${e.label}: ${fmt(e.value)}`); box.append(d);
+  });
+  return box;
+}
+function statsLine(q, entries) {
+  const n = entries.length; let s = `<b>${n}</b> answered`;
+  const me = entries.find(e => e.me);
+  const na = q.na ? people.filter(p => p.answers[q.id] === "na") : [];
+  if (na.length) s += ` · <b>${na.length}</b> said “${q.na.replace(/</g, "&lt;")}”`;
+  if (na.some(p => p.key === meKey)) s += " (including you)";
+  if (q.type === "prob" && n) s += ` · median <b>${median(entries.map(e => e.value))}${q.unit || "%"}</b>`;
+  if (q.type === "year" && n) {
+    const idx = entries.map(e => YEARS.indexOf(e.value)).filter(i => i >= 0);
+    if (idx.length) s += ` · median <b>${YEARS[Math.round(median(idx))]}</b>`;
+  }
+  if (me && q.type !== "text" && q.type !== "multi") {
+    const v = q.type === "likert" ? q.labels[me.value - 1] : q.type === "prob" ? me.value + (q.unit || "%") : me.value;
+    s += ` · you: <b>${String(v).replace(/</g, "&lt;")}</b>`;
+  }
+  return s;
+}
+/* Unordered choices: horizontal bars with counts. */
+function bars(q, entries) {
+  const counts = new Map(q.options.map(o => [o, []]));
+  entries.forEach(e => [].concat(e.value).forEach(v => { if (!counts.has(v)) counts.set(v, []); counts.get(v).push(e); }));
+  const max = Math.max(1, ...[...counts.values()].map(a => a.length));
+  const box = div("bars");
+  counts.forEach((who, opt) => {
+    const mine = who.some(e => e.me);
+    box.append(div("lab", opt));
+    const track = div("track"), fill = div("fill" + (mine ? " me" : ""));
+    fill.style.width = (who.length / max) * 70 + "%";
+    hover(track, who.length ? who.map(e => e.label).join(", ") : "nobody");
+    track.append(fill, div("n", String(who.length)));
+    if (mine) track.append(div("you", "you"));
+    box.append(track);
+  });
+  return box;
+}
+function quotes(entries) {
+  const box = div("quotes");
+  [...entries].sort((a, b) => b.me - a.me).forEach(e => {
+    const qd = div("quote" + (e.me ? " me" : ""), e.value); qd.prepend(div("who", e.label)); box.append(qd);
+  });
+  return box;
+}
+
+function entriesFor(q) {
+  return people.filter(p => p.answers[q.id] !== undefined).map(p => ({
+    label: p.label, me: p.key === meKey, value: p.answers[q.id],
+  })).filter(e => {
+    if (q.type === "prob" || q.type === "likert") return typeof e.value === "number";
+    if (q.type === "multi") return Array.isArray(e.value) || typeof e.value === "string";
+    return typeof e.value === "string";
+  });
+}
+
+// Reasons people gave for a prediction: tag counts, how sure, notes.
+function whySummary(q) {
+  const box = div("whysum");
+  const tagEntries = people.filter(p => Array.isArray(p.answers[q.id + "__why"])).map(p => ({
+    label: p.label + (p.answers[q.id] !== undefined ? ` (${show(q, p.answers[q.id])})` : ""),
+    me: p.key === meKey, value: p.answers[q.id + "__why"] }));
+  const sureEntries = people.filter(p => typeof p.answers[q.id + "__sure"] === "number").map(p => ({
+    label: p.label, me: p.key === meKey, value: SURE3[p.answers[q.id + "__sure"] - 1] }));
+  const noteEntries = people.filter(p => typeof p.answers[q.id + "__note"] === "string").map(p => ({
+    label: p.label + (p.answers[q.id] !== undefined ? ` (${show(q, p.answers[q.id])})` : ""),
+    me: p.key === meKey, value: p.answers[q.id + "__note"] }));
+  if (!tagEntries.length && !sureEntries.length && !noteEntries.length) return box;
+  if (tagEntries.length) {
+    box.append(div("sublbl", "Why"));
+    box.append(bars({ options: [...q.reasons, OTHER_REASON] }, tagEntries));
+  }
+  if (sureEntries.length) { box.append(div("sublbl", "How sure")); box.append(bars({ options: SURE3 }, sureEntries)); }
+  if (noteEntries.length) { box.append(div("sublbl", "Notes")); box.append(quotes(noteEntries)); }
+  return box;
+}
+
+function renderCharts() {
+  const root = document.getElementById("charts");
+  root.replaceChildren();
+  if (!QUESTIONS.length) { root.append(div("empty", "No questions in the survey yet.")); return; }
+  if (!people.length) { root.append(div("empty", "Take the survey or paste some answers to see results.")); return; }
+  SECTIONS.forEach(s => {
+    const h = document.createElement("h2"); h.textContent = s.title; root.append(h);
+    partGroups(s).forEach(g => { if (g.title && g.questions.length) { const h3 = document.createElement("h3"); h3.className = "group"; h3.textContent = g.title; root.append(h3); }
+    g.questions.forEach(q => {
+      const entries = entriesFor(q), card = div("q");
+      card.append(div("title", q.text));
+      const st = div("stats"); st.innerHTML = statsLine(q, entries); card.append(st);
+      if (!entries.length) card.append(div("empty", "No answers yet."));
+      else if (q.type === "prob" || q.type === "year" || q.type === "likert") card.append(strip(q, entries));
+      else if (q.type === "single" || q.type === "multi") card.append(bars(q, entries));
+      else if (q.type === "text") card.append(quotes(entries));
+      if (q.reasons) card.append(whySummary(q));
+      root.append(card);
+    });
+    });
+  });
+}
+
+/* ---------- Table view ---------- */
+function show(q, v) {
+  if (v === undefined) return "";
+  if (q?.type === "likert") return v === "na" ? (q.na || "N/A") : (q.labels[v - 1] ?? v);
+  if (q?.type === "prob") return v + (q.unit || "%");
+  return Array.isArray(v) ? v.join(", ") : String(v);
+}
+function renderTable() {
+  const wrap = document.getElementById("tablewrap");
+  const t = document.createElement("table");
+  const head = t.insertRow(); const th0 = document.createElement("th"); th0.textContent = "Question"; head.append(th0);
+  people.forEach(p => { const th = document.createElement("th"); th.textContent = p.label; if (p.key === meKey) th.className = "me"; head.append(th); });
+  // Current questions, then any ids only found in other versions' responses.
+  const SUB = { __why: "why", __sure: "how sure", __note: "note" };
+  const known = new Set(QUESTIONS.flatMap(q => [q.id, ...(q.reasons ? Object.keys(SUB).map(k => q.id + k) : [])]));
+  const extra = [...new Set(people.flatMap(p => Object.keys(p.answers)))].filter(id => !known.has(id));
+  const rows = QUESTIONS.flatMap(q => [q.id, ...(q.reasons ? Object.keys(SUB).map(k => q.id + k) : [])]);
+  [...rows, ...extra].forEach(id => {
+    const sub = Object.keys(SUB).find(k => id.endsWith(k) && QMAP[id.slice(0, -k.length)]);
+    if (sub && !people.some(p => p.answers[id] !== undefined)) return; // skip empty why/sure/note rows
+    const q = sub ? QMAP[id.slice(0, -sub.length)] : QMAP[id];
+    const row = t.insertRow(); const c0 = row.insertCell();
+    c0.textContent = sub ? `   \u21B3 ${SUB[sub]}` : (q?.text ?? `${id} (not in v${SURVEY_VERSION})`);
+    people.forEach(p => {
+      const c = row.insertCell(), v = p.answers[id];
+      c.textContent = sub === "__sure" ? (SURE3[v - 1] ?? "") : sub ? show(null, v) : show(q, v);
+      if (p.key === meKey) c.className = "me";
+    });
+  });
+  wrap.replaceChildren(t);
+}
+document.getElementById("tableToggle").addEventListener("click", e => {
+  const w = document.getElementById("tablewrap"); w.hidden = !w.hidden;
+  e.target.textContent = w.hidden ? "Show table" : "Hide table";
+});
+
+const paste = document.getElementById("paste");
+paste.value = load(PASTE_KEY, "");
+paste.addEventListener("input", () => { store(PASTE_KEY, paste.value); rebuild(); });
+// Arrived by someone's share link: who, and whether to suggest taking the survey first.
+let arrival = null;   // { who, gated }
+const hasOwnAnswers = () => Object.keys(load(DRAFT_KEY, {})).length > 0;
+function renderArrival() {
+  const box = document.getElementById("arrival"), body = document.getElementById("results-body");
+  box.replaceChildren();
+  box.hidden = !arrival;
+  body.hidden = !!(arrival && arrival.gated);
+  document.getElementById("surveyLink").parentElement.hidden = !!(arrival && arrival.gated);   // the banner has the button
+  if (!arrival) return;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; return n; };
+  if (arrival.own) {
+    box.append(mk("p", "", "That's your own link. Post it in the thread so friends can compare with you."));
+  } else if (arrival.gated) {
+    box.append(mk("p", "", `${arrival.who} shared their answers.`),
+      mk("p", "sub", "Take the survey first so their answers don't influence yours. Theirs are saved, and you'll see the comparison when you finish."));
+    const actions = mk("div", "actions", "");
+    const take = mk("button", "primary", "Take the survey"); take.type = "button";
+    take.addEventListener("click", () => { window.cameFromFriendLink = true; location.hash = ""; });
+    const look = mk("button", "link", "Just show me"); look.type = "button";
+    look.addEventListener("click", () => { arrival.gated = false; renderArrival(); });
+    actions.append(take, look); box.append(actions);
+  } else {
+    const others = people.filter(p => !p.local).length;
+    const who = people.find(p => p.key === arrival.key)?.label || arrival.who;
+    box.append(mk("p", "", `Added ${who}. ` + (people.some(p => p.local)
+      ? `Comparing you with ${others} ${others === 1 ? "person" : "people"}.`
+      : `Showing ${others} ${others === 1 ? "person" : "people"}.`)));
+  }
+}
+function renderChrome() {
+  const own = hasOwnAnswers(), link = document.getElementById("surveyLink");
+  link.textContent = own ? "\u2190 Back to your survey" : "Take the survey \u2192";
+  const others = people.filter(p => !p.local).length, note = document.getElementById("emptyNote");
+  note.hidden = others > 0;
+  note.textContent = own ? "No one to compare with yet. Open a friend's link, or paste links from the thread below."
+                         : "Nothing here yet. Take the survey, or paste friends' links below.";
+  document.getElementById("addPeople").open = others === 0;
+  renderArrival();
+}
+// Opened someone's share link: add it to the paste box (so it sticks), then show results.
+function takeLink() {
+  if (!location.hash.startsWith("#r=")) return false;
+  const url = location.href;
+  const o = decodeResult(location.hash.slice(3));
+  const who = (o && (names[keyOf(o)] || o.name)) || "A friend";
+  const myRid = load(SURVEY_ID + "-part", {}).rid;
+  arrival = o && o.rid && o.rid === myRid ? { own: true } : { who, key: o ? keyOf(o) : null, gated: !hasOwnAnswers() };
+  if (!paste.value.includes(location.hash)) {
+    paste.value = (paste.value.trim() ? paste.value.trimEnd() + "\n" : "") + url;
+    store(PASTE_KEY, paste.value);
+  }
+  history.replaceState(null, "", "#results");
+  return true;
+}
+window.addEventListener("hashchange", () => {
+  if (takeLink()) { showView(); rebuild(); }
+  else if (location.hash === "#results") rebuild();
+  else arrival = null;   // left the results page
+});
+takeLink();
+rebuild();
+})();
+</script>
+</body>
+</html>
